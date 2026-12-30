@@ -339,15 +339,30 @@ footer{border-top:4px solid var(--px)}
 .lreset{margin-top:6px}
 
 /* iPhone: keep the top bar, menu and sheets clear of the status bar, notch and home bar */
-claude-header{height:calc(36px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}
-.menu{top:calc(40px + env(safe-area-inset-top,0px));right:max(16px,4vw,env(safe-area-inset-right,0px))}
+claude-header{height:calc(36px + var(--topPad,0px));padding-top:var(--topPad,0px);padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}
+.menu{top:calc(40px + var(--topPad,0px));right:max(16px,4vw,env(safe-area-inset-right,0px))}
 body{padding-bottom:env(safe-area-inset-bottom,0px)}
 .band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-.pop{padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.pop{padding:max(16px,var(--topPad,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .sheet{padding-bottom:max(28px,calc(12px + env(safe-area-inset-bottom,0px)))}
+.stk{position:relative;display:grid;justify-items:center;gap:8px;margin:4px 0 6px;max-width:92vw;text-align:center}
+.stk b{position:relative;z-index:2;font-family:'Press Start 2P',monospace;font-weight:400;font-size:clamp(15px,5vw,26px);line-height:1.35;color:var(--sun);background:var(--px);padding:10px 14px;box-shadow:4px 4px 0 var(--field);animation:spPop .5s steps(5) both;overflow-wrap:anywhere}
+.stk span{position:relative;z-index:2;font-size:14px;color:var(--soft)}
+.stk.mile b{color:var(--px);background:var(--sun);box-shadow:4px 4px 0 var(--field),-4px -4px 0 #fbf8ff}
+.stk .burst{z-index:1}
+@media (prefers-reduced-motion:reduce){.stk b{animation:none}.stk .burst{display:none}}
 </style>
 </head>
 <body>
+<script>
+/* room for the iPhone status bar: what the phone reports, at least 62px on Home Screen iPhones held upright (Dynamic Island models need 59-62), plus a gap so the bar sits clear of the blur under it */
+(()=>{const de=document.documentElement,pr=document.createElement('div');pr.style.cssText='position:fixed;top:0;left:0;width:0;height:0;padding-top:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none';de.appendChild(pr);
+ const set=()=>{const inset=parseFloat(getComputedStyle(pr).paddingTop)||0,mm=q=>{try{return matchMedia(q).matches}catch(e){return false}},
+  app=navigator.standalone===true||mm('(display-mode: standalone)')||mm('(display-mode: fullscreen)'),
+  ios=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),up=innerHeight>=innerWidth;
+  let t=inset;if(app&&ios&&up)t=Math.max(t,62);if(t>0)t+=14;de.style.setProperty('--topPad',t+'px')};
+ set();addEventListener('resize',set);addEventListener('orientationchange',()=>setTimeout(set,250));addEventListener('pageshow',set)})();
+</script>
 <claude-header><b><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="3" fill="currentColor"/><path d="M4 12c4-2 12-2 16 0M12 9v7l-4 6m4-6 4 6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>Limber</b><button class="mbtn" id="menuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Menu<i id="menuDot" hidden></i></button></claude-header>
 <div class="menu" id="menu" hidden><button data-panel="trend">Stats: Tightness log</button><button data-panel="flex">Stats: Flex test<span id="flexDueTag" hidden>Due</span></button><button data-panel="settings">Settings</button></div>
 
@@ -486,15 +501,13 @@ body{padding-bottom:env(safe-area-inset-bottom,0px)}
    <div class="set">
     <div class="row"><span>Shortest hold<br><small style="color:var(--soft)">Longer routines hold for 40 to 45s</small></span><div class="seg" id="lenSeg"></div></div>
     <div class="row"><span>Chime between stretches</span><button class="tog" id="sound" aria-pressed="true" aria-label="Chime between stretches"></button></div>
-    <div class="row"><span>Voice<br><small style="color:var(--soft)">Announcer calls each round like a boxing match</small></span><div class="seg" id="voiceSeg"></div></div>
-    <div class="row"><span>Announcer sound<br><small style="color:var(--soft)">Tap one to hear it</small></span><div class="seg" id="avSeg"></div></div>
+    <div class="row"><span>Announcer voice<br><small style="color:var(--soft)">Calls each round like a boxing match. Tap one to hear it.</small></span><div class="seg" id="avSeg"></div></div>
     <p id="avNote" aria-live="polite" style="margin:-4px 0 8px;font-size:14px;color:var(--soft)"></p>
     <p style="margin:-4px 0 8px;font-size:13px;color:var(--soft)">Announcer voices made with ElevenLabs.</p>
     <div class="row"><span>Getting-ready time</span><div class="seg" id="prepSeg"></div></div>
     <div class="row"><span>Daily reminder<br><small style="color:var(--soft)" id="remNote">Adds a repeating event to your phone's calendar</small></span><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="time" id="remTime" value="21:00" aria-label="Reminder time" style="font:inherit;min-height:44px;padding:0 8px;background:var(--panel);color:var(--ink);border:2px solid var(--line)"><button class="go" id="remAdd" style="margin-top:0;min-height:44px;font-size:12px">Add to my calendar</button></span></div>
     <p class="note" id="remMsg" role="status" aria-live="polite" style="margin:-4px 0 8px"></p>
     <div class="row"><span>Ask how tight I feel</span><button class="tog" id="ask" aria-pressed="true" aria-label="Ask how tight I feel"></button></div>
-    <div class="row"><span>Wind-down mode<br><small style="color:var(--soft)">Darker screen, slower voice, breathing cues</small></span><div class="seg" id="calmSeg"></div></div>
     <div class="row"><span>Measure in</span><div class="seg" id="unitSeg"></div></div>
    </div>
    <h3 style="margin:22px 0 6px;font-size:18px">Backup</h3>
@@ -772,8 +785,8 @@ function decoSVG(){const d=new Set(ROOM.deco||[]);let s='';
  if(d.has('weights'))s+=`<rect x="160" y="145" width="18" height="2.5" fill="#6f6f7c" stroke="#14121c" stroke-width="1"/><rect x="158" y="140" width="5" height="12" rx="1" fill="#3d3b49" stroke="#14121c" stroke-width="1.5"/><rect x="175" y="140" width="5" height="12" rx="1" fill="#3d3b49" stroke="#14121c" stroke-width="1.5"/>`;
  if(d.has('plant'))s+=`<path d="M-2 150h22l-3-22h-16z" fill="#c9472e" stroke="${O}" stroke-width="2"/><ellipse cx="2" cy="118" rx="5" ry="13" fill="#3a9a63" stroke="${O}" stroke-width="2" transform="rotate(-25 2 118)"/><ellipse cx="17" cy="116" rx="5" ry="14" fill="#2f8556" stroke="${O}" stroke-width="2" transform="rotate(22 17 116)"/><ellipse cx="9" cy="110" rx="5" ry="16" fill="#46ad72" stroke="${O}" stroke-width="2"/>`;
  return s}
-// an unrolled yoga mat on the floor, about a person's length, centred under the figure
-function yogaMat(cx){const L=150,x=Math.round(Math.max(-6,Math.min(196-L,cx-L/2))),c=ROOM.rug||'#d4553b',m=mat(c);
+// an unrolled yoga mat fixed to the floor like part of the room: the same spot in every pose, so it never moves with the character
+function yogaMat(){const L=158,x=21,c=ROOM.rug||'#d4553b',m=mat(c);
  return `<rect x="${x}" y="147" width="${L}" height="5.5" rx="1" fill="${c}" stroke="${m.o}" stroke-width="1.5"/><rect x="${x+2}" y="148" width="${L-4}" height="1.3" fill="${m.h}"/>`}
 function roomSVG(){
  return (ROOM.wall&&ROOM.wall!=='none'?`<rect x="-10" y="-12" width="210" height="164" fill="${ROOM.wall}"/>`:'')+
@@ -1169,6 +1182,7 @@ let FRESH=true;try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){F
 if(!FRESH&&st.set.onboarded===undefined)st.set.onboarded=1;
 if(!st.set.v9){st.set.ask=true;st.set.v9=1}
 if(!st.set.v14){st.set.vmode='hype';st.set.v14=1}
+if(!st.set.v15){if(st.set.vmode==='plain')st.set.vmode='hype';st.set.v15=1}
 LOOK=Object.assign({},LOOK_DEF,st.set.look||{});if(LOOK.shirt==='sweat')LOOK.shirt='long';applyLook();
 if(!Array.isArray(st.set.introSeen))st.set.introSeen=FRESH?[]:[...new Set(st.sessions.flatMap(x=>{const r=R.find(r=>r.id===x.rid)||(st.custom||[]).find(c=>c.id===x.rid);return r?r.l:[]}))];
 if(!Array.isArray(st.set.gearKeep))st.set.gearKeep=[];
@@ -1188,7 +1202,8 @@ const rName=id=>(findR(id)||{n:'Deleted routine'}).n;
 const holdTxt=r=>{const v=[...new Set(r.l.map(k=>holdAt(r,k)))];return v.length===1?v[0]+'s holds':Math.min(...v)+' to '+Math.max(...v)+'s holds'};
 const AREAS=[['neck','Neck'],['back','Upper back'],['legs','Legs and calves']];
 const clean=o=>{const r={};AREAS.forEach(([k])=>{const v=Math.round(+(o&&o[k]));if(v>=1&&v<=5)r[k]=v});return r};
-const isCalm=()=>{const h=new Date().getHours();return st.set.calm==='on'||(st.set.calm==='auto'&&(h>=19||h<5))};
+/* wind-down mode was removed in 1.0.2: the player always uses the regular look and voice */
+const isCalm=()=>false;
 function rateHTML(pre,vals){return AREAS.map(([k,n])=>`<div class="rate"><span>${n}</span><div class="seg" role="group" aria-label="${n}">${[1,2,3,4,5].map(v=>`<button data-rate="${pre}:${k}:${v}" aria-pressed="${vals[k]===v}">${v}</button>`).join('')}</div></div>`).join('')+'<p style="margin:6px 0 0;opacity:.8;font-size:14px">1 is loose, 5 is very tight.</p>'}
 const TURN=['','About halfway','Most of the way','Chin over shoulder'];
 const TESTS=[
@@ -1242,6 +1257,12 @@ function streak(){
  while(days.has(dayKey(d))){n++;d.setDate(d.getDate()-1)}
  return n;
 }
+/* daily streak celebration: shown after the first finished session of each day, no upper limit */
+const STREAK_MILES={3:'Three in a row!',5:'Five days strong!',7:'One full week!',10:'Double digits!',14:'Two weeks strong!',21:'Three weeks!',30:'One full month!',50:'Fifty days!',60:'Two months!',75:'Seventy-five days!',100:'Triple digits! Legendary.',150:'One hundred fifty!',200:'Two hundred days!',250:'Quarter thousand!',300:'Three hundred days!',365:'One full year!',400:'Four hundred days!',500:'Five hundred days!',600:'Six hundred days!',700:'Seven hundred days!',730:'Two full years!',800:'Eight hundred days!',900:'Nine hundred days!',1000:'One thousand days!',1095:'Three full years!'};
+function streakMsg(n){if(STREAK_MILES[n])return STREAK_MILES[n];if(n>1000&&n%100===0)return n.toLocaleString()+' days!';if(n%365===0)return (n/365)+' full years!';return 'Come back tomorrow to keep it going.'}
+function streakBadge(n){if(n<1)return '';const big=!!STREAK_MILES[n]||(n>1000&&n%100===0)||n%365===0;
+ if(n===1)return `<div class="stk" role="status"><b>Day 1!</b><span>Come back tomorrow for a 2-day streak.</span></div>`;
+ return `<div class="stk${big?' mile':''}" role="status"><div class="burst" aria-hidden="true"></div><b>${n.toLocaleString()}-day streak!</b><span>${streakMsg(n)}</span></div>`}
 function renderProgress(){try{syncTrophies()}catch(e){}
  const ss=st.sessions;
  $('stStreak').textContent=streak();$('skNow').textContent=streak();$('skBest').textContent=bestStreak();renderCal();$('stCount').textContent=ss.length;
@@ -1348,13 +1369,11 @@ function maybeAskRemind(){
  $('askNo').onclick=()=>{st.set.remindAsk='declined';saveLocal();closePop()};
 }
 function renderSettings(){renderRemind();
- $('calmSeg').innerHTML=[['off','Off'],['auto','After 7 PM'],['on','Always']].map(([v,l])=>`<button data-calm="${v}" aria-pressed="${st.set.calm===v}">${l}</button>`).join('');
  $('unitSeg').innerHTML=['in','cm'].map(v=>`<button data-unit="${v}" aria-pressed="${st.set.unit===v}">${v}</button>`).join('');
  $('ask').setAttribute('aria-pressed',st.set.ask);
  $('lenSeg').innerHTML=[20,30,45,60].map(v=>`<button data-len="${v}" aria-pressed="${st.set.len===v}">${v}s</button>`).join('');
  $('prepSeg').innerHTML=[3,5,10].map(v=>`<button data-prep="${v}" aria-pressed="${st.set.prep===v}">${v}s</button>`).join('');
  $('sound').setAttribute('aria-pressed',st.set.sound);$('avSeg').innerHTML=(!['glassy','rounded'].includes(st.set.avoice)&&(st.set.avoice=st.set.avoice==='glassy'?'glassy':st.set.avoice==='device'||st.set.avoice==='rounded'?'rounded':'glassy'),[['rounded','Male','Male announcer'],['glassy','Female','Female announcer'],['off','Off','No announcer voice']]).map(([v,l,al])=>`<button data-av="${v}" aria-pressed="${v==='off'?st.set.vmode==='off':st.set.vmode!=='off'&&(st.set.avoice||'glassy')===v}" aria-label="${al}">${l}</button>`).join('');
- $('voiceSeg').innerHTML=[['off','Off'],['plain','Plain'],['hype','Announcer']].map(([v,l])=>`<button data-voice="${v}" aria-pressed="${st.set.vmode===v}">${l}</button>`).join('');
 }
 /* ---------- backup ---------- */
 function backupData(){return {app:'limber',v:1,exported:Date.now(),data:{sessions:st.sessions.map(x=>{const o=Object.assign({},x);delete o.sync;return o}),tests:st.tests.map(x=>{const o=Object.assign({},x);delete o.sync;return o}),set:Object.assign({},st.set,{look:Object.assign({},LOOK)}),custom:st.custom.map(c=>Object.assign({},c))}}}
@@ -1378,6 +1397,7 @@ function parseBackup(txt){
  const set={},src=d.set&&typeof d.set==='object'?d.set:{};
  for(const k in src){if(k!=='look'&&['string','number','boolean'].includes(typeof src[k]))set[k]=src[k];else if(Array.isArray(src[k])&&src[k].every(x=>typeof x==='string'))set[k]=src[k].slice(0,60);else if(k==='room'&&src[k]&&typeof src[k]==='object'){const r=src[k],hx=v=>typeof v==='string'&&(v==='none'||/^#[0-9a-f]{6}$/i.test(v));set.room={wall:hx(r.wall)?r.wall:'none',floor:hx(r.floor)?r.floor:'none',rug:hx(r.rug)?r.rug:'#d4553b',win:['classic','round','tall','wide','none'].includes(r.win)?r.win:'classic',deco:Array.isArray(r.deco)?r.deco.filter(x=>['plant','lamp','poster','mat','ball','weights'].includes(x)):['plant'],shelf:r.shelf?1:0}}
  else if(k==='remind'&&src[k]&&typeof src[k].time==='string'&&/^\d\d:\d\d$/.test(src[k].time))set.remind={time:src[k].time,at:+src[k].at||0}}
+ if(set.vmode==='plain')set.vmode='hype';
  const custom=(Array.isArray(d.custom)?d.custom:[]).map(sanRoutine).filter(Boolean);
  const look={};if(src.look&&typeof src.look==='object')for(const k in LOOK_DEF){const v=src.look[k];if(typeof v===typeof LOOK_DEF[k])look[k]=v}
  return {exported:+j.exported||0,sessions,tests,set,look,custom};
@@ -1464,12 +1484,23 @@ function showWelcome(){
  openPop(`<h2 id="popH">Welcome to Limber!</h2><p>Short guided stretches with a pixel you, a timer and a voice to count you through. What do you want to loosen up?</p><div class="fpick" role="group" aria-label="Focus areas">${FOCUS.map(([k,l])=>`<button data-focus="${k}" aria-pressed="${pick.has(k)}">${l}</button>`).join('')}</div><p style="font-size:14px">Pick any. You can change your character next.</p><div class="acts"><button class="go" id="wGo">Next: make your character</button><button class="lnk" id="wSkip">Skip for now</button></div>`);
  $('popCard').querySelectorAll('[data-focus]').forEach(b=>b.onclick=()=>{const k=b.dataset.focus;pick.has(k)?pick.delete(k):pick.add(k);b.setAttribute('aria-pressed',pick.has(k))});
  const done=()=>{st.set.focus=[...pick];st.set.onboarded=1;saveLocal();closePop();renderHero();renderRoutines()};
- $('wGo').onclick=()=>{done();goScreen('Look');$('lookMsg').textContent='Make it look like you. Tap Home when you are done.'};
- $('wSkip').onclick=done;
+ $('wGo').onclick=()=>{st.set.focus=[...pick];saveLocal();showAnnouncerStep(()=>{done();goScreen('Look');$('lookMsg').textContent='Make it look like you. Tap Home when you are done.'},done)};
+ $('wSkip').onclick=()=>{st.set.focus=[...pick];saveLocal();showAnnouncerStep(done,done)};
+}
+/* first-time setup, step 2: pick the announcer, or none */
+function showAnnouncerStep(next,skip){
+ const cur=()=>st.set.vmode==='off'?'off':(st.set.avoice==='rounded'?'rounded':'glassy');
+ const btns=()=>[['rounded','Male'],['glassy','Female'],['off','No announcer']].map(([v,l])=>`<button data-wav="${v}" aria-pressed="${cur()===v}">${l}</button>`).join('');
+ openPop(`<h2 id="popH">Pick your announcer</h2><p>A ring announcer calls out each round and cheers you on. Tap one to hear it.</p><div class="fpick" role="group" aria-label="Announcer voice" id="wAv">${btns()}</div><p style="font-size:14px">You can change this, or turn all sounds off, anytime in Settings.</p><div class="acts"><button class="go" id="wAvGo">Next: make your character</button><button class="lnk" id="wAvSkip">Skip the character for now</button></div>`);
+ $('wAv').onclick=e=>{const b=e.target.closest('[data-wav]');if(!b)return;const v=b.dataset.wav;
+  if(v==='off'){st.set.vmode='off';clipStop();try{speechSynthesis.cancel()}catch(x){}}
+  else{st.set.avoice=v;st.set.vmode='hype';try{clipPreload()}catch(x){}sayClips('Ready to stretch? Let\'s go!',['sample'])}
+  saveLocal();$('wAv').innerHTML=btns()};
+ $('wAvGo').onclick=next;$('wAvSkip').onclick=skip;
 }
 /* ---------- start over ---------- */
 function startOver(){
- const keep={len:30,sound:true,voice:false,prep:5,ask:true,calm:'auto',unit:'in',v9:1,v14:1,vmode:'hype',resetAt:Date.now(),onboarded:0,gearKeep:[],gearSeen:[]};
+ const keep={len:30,sound:true,voice:false,prep:5,ask:true,calm:'auto',unit:'in',v9:1,v14:1,v15:1,vmode:'hype',resetAt:Date.now(),onboarded:0,gearKeep:[],gearSeen:[]};
  st.sessions=[];st.tests=[];st.custom=[];st.set=keep;keep.trophySeen=[];LOOK=Object.assign({},LOOK_DEF);ROOM=Object.assign({},ROOM_DEF,{deco:[...ROOM_DEF.deco]});TGOT=new Set();
  saveLocal();applyLook();calOff=0;$('libCats').innerHTML='';
  $('rsAsk').hidden=true;$('rsMsg').textContent='';$('bkMsg').textContent='';$('bkText').value='';
@@ -1509,6 +1540,8 @@ function unlock(){
 ['touchend','click','keydown','pointerdown'].forEach(ev=>document.addEventListener(ev,unlock,{capture:true,passive:true}));
 let clipPre=false;document.addEventListener('pointerdown',()=>{if(!clipPre&&typeof clipPreload==='function'){clipPre=true;clipPreload()}},{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac&&ac.state!=='running'){try{ac.resume()}catch(e){}}});
+/* if the phone paused the sound (a call, another app), the next tap wakes it again */
+document.addEventListener('pointerdown',()=>{if(ac&&ac.state!=='running'){try{ac.resume()}catch(e){}}},{passive:true,capture:true});
 function play(kind){const c=isCalm(),ty=c?'triangle':'square',g=c?.22:.07;let x=ac.currentTime+.03;for(const [f,d] of SFX[kind]||[]){if(f)tone(f,x,d,ty,g);x+=d+.012}}
 function sfx(kind){
  if(!st.set.sound)return;
@@ -1532,11 +1565,11 @@ function noteVoice(x){const e=document.getElementById('avNote');if(e)e.textConte
 function deviceSpeak(t,cut,hype){
  try{if(cut)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t),c=isCalm();
   annV=annV||pickVoice();if(annV)u.voice=annV;u.lang=annV?annV.lang:'en-US';u.pitch=1;u.volume=1;u.rate=hype?1.05:(c?.85:.95)
-  noteVoice('Now playing: iPhone voice'+(annV?' ('+annV.name+')':' (default)'));speechSynthesis.speak(u)}catch(e){}
+  speechSynthesis.speak(u)}catch(e){}
 }
 let sayN=0;
 function ttsSay(t,cut,tries){
- const my=++sayN;noteVoice('Now playing: '+(st.set.avoice==='rounded'?'Male':'Female')+' announcer');
+ const my=++sayN;
  const vc=st.set.avoice==='rounded'?'rounded':'glassy';
  tts.speak(t,{voice:vc,rate:1,language:'en'}).catch(e=>{const c=e&&e.code;if(my!==sayN)return;
   if(c==='not_granted'){ttsGone=true;tts=null;deviceSpeak(t,cut,1);noteVoice((vc==='rounded'?'The male':'The female')+" announcer is turned off in this app, so your phone's voice played.")}
@@ -1568,7 +1601,7 @@ function sayClips(text,list){
  clipStop();const my=clipQ;
  const v=clipVoice();Promise.all(list.map(n=>clipLoad(n,v))).then(bufs=>{if(my!==clipQ)return;const a=getAC();try{if(a.state!=='running')a.resume()}catch(e){}let t=a.currentTime+.05;
   for(const b of bufs){const src=a.createBufferSource();src.buffer=b;src.connect(a.destination);src.start(t);t+=b.duration+.06;clipSrcs.push(src)}
-  noteVoice('Now playing: '+(v===CLIPSET.rounded?'Male':'Female')+' announcer (recorded)')}).catch(()=>{if(my===clipQ)speak(text,1)});
+  noteVoice('')}).catch(()=>{if(my===clipQ)speak(text,1)});
 }
 
 const pickOne=a=>a[Math.floor(Math.random()*a.length)];
@@ -1666,14 +1699,16 @@ function next(){hideSplash();if(pl.i>=pl.list.length-1){finish();return}pl.i++;p
 function back(){hideSplash();if(pl.phase==='splash'){pl.phase='prep';enter();return}if(pl.phase==='hold'&&pl.left<holdAt(byId(pl.rid),pl.list[pl.i].k)-2){pl.phase='prep'}else if(pl.i>0){pl.i--;pl.phase='prep'}enter()}
 function finish(){hideSplash();bell(3);if(st.set.vmode==='hype'){const wi=Math.floor(Math.random()*HYPE.win.length);sayClips(HYPE.win[wi],['win-'+(wi+1)])}else if(st.set.vmode==='plain')speak('Session complete.',1);
  clearInterval(timer);chime(2);
+ const firstToday=!st.sessions.some(s=>s.day===dayKey(Date.now()));
  const secs=Math.round(pl.held),rec={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),rid:pl.rid,at:Date.now(),day:dayKey(Date.now()),secs,sync:0};
  const bf=clean(pl.before);if(Object.keys(bf).length)rec.before=bf;
  pl.phase='done';pl.rec=rec;
  st.sessions.push(rec);saveLocal();push(rec);
  $('pBar').style.width='100%';$('pCtrls').hidden=true;$('pNext').textContent='';$('pCount').textContent='';
- $('pMain').innerHTML=`<div class="done" style="grid-column:1/-1"><div class="pfig" style="width:min(360px,80vw);aspect-ratio:210/176">${pxc('reach',1)}</div><h2>Stage clear!</h2><p>${Math.max(1,Math.round(secs/60))} minutes of stretching. Your streak is ${streak()} ${streak()===1?'day':'days'}.</p><button class="go" id="pDone">Done</button></div>`;
+ $('pMain').innerHTML=`<div class="done" style="grid-column:1/-1"><div class="pfig" style="width:min(360px,80vw);aspect-ratio:210/176">${pxc('reach',1)}</div>${firstToday?streakBadge(streak()):''}<h2>Stage clear!</h2><p>${Math.max(1,Math.round(secs/60))} ${Math.max(1,Math.round(secs/60))===1?'minute':'minutes'} of stretching. Your streak is ${streak()} ${streak()===1?'day':'days'}.</p><button class="go" id="pDone">Done</button></div>`;
  paintAll($('pMain'));$('pDone').onclick=stop;$('pDone').focus();
- if(st.set.ask)showAfter();
+ /* let the streak celebration show for a moment before the rating card covers it */
+ if(st.set.ask){if(firstToday){const me=pl;setTimeout(()=>{if(pl&&pl===me&&pl.phase==='done'&&!popOpen())showAfter()},2600)}else showAfter()}
  renderProgress();
 }
 function showAfter(){
@@ -1690,8 +1725,8 @@ document.addEventListener('click',e=>{
  const l=e.target.closest('[data-len]');if(l){st.set.len=+l.dataset.len;saveLocal();all();return}
  const p=e.target.closest('[data-prep]');if(p){st.set.prep=+p.dataset.prep;saveLocal();all();return}
  const av=e.target.closest('[data-av]');if(av&&av.dataset.av==='off'){st.set.vmode='off';clipStop();try{speechSynthesis.cancel()}catch(e){}saveLocal();renderSettings();noteVoice('Announcer voice is off. Sound effects still play.');return}if(av){st.set.avoice=av.dataset.av;if(st.set.vmode!=='hype')st.set.vmode='hype';saveLocal();renderSettings();clipPreload();sayClips('Ready to stretch? Let\'s go!',['sample']);return}
- const vo=e.target.closest('[data-voice]');if(vo){st.set.vmode=vo.dataset.voice;saveLocal();renderSettings();if(st.set.vmode==='hype')sayClips('Ready to stretch? Let\'s go!',['sample']);else if(st.set.vmode==='plain')speak('Voice on',1);else try{speechSynthesis.cancel()}catch(e){}return}
- const cm=e.target.closest('[data-calm]');if(cm){st.set.calm=cm.dataset.calm;saveLocal();renderSettings();return}
+ 
+ 
  const tr=e.target.closest('[data-trange]');if(tr){tRange=tr.dataset.trange;sfx('click');renderTrend();return}
  const ftb=e.target.closest('[data-ftest]');if(ftb){fTest=ftb.dataset.ftest;sfx('click');renderFlexChart();return}
  const frb=e.target.closest('[data-frange]');if(frb){fRange=frb.dataset.frange;sfx('click');renderFlexChart();return}
