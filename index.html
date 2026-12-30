@@ -275,6 +275,7 @@ footer{border-top:4px solid var(--px)}
 .lookWrap{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
 @media (min-width:760px){.lookWrap{grid-template-columns:minmax(0,360px) minmax(0,1fr)}}
 .lookPrev{position:sticky;top:0;z-index:3;align-self:start;display:grid;grid-template-columns:3fr 2fr;gap:6px;background:var(--bg);padding:6px 0}
+.lookCol{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-right:6px}
 .lookPrev .pv{aspect-ratio:210/176;background:#3a3570;box-shadow:3px 0 0 var(--px),-3px 0 0 var(--px),0 3px 0 var(--px),0 -3px 0 var(--px)}
 .lk{margin:0 0 18px}
 .sw button.locked,.chips button.locked{opacity:.45;position:relative}
@@ -336,6 +337,14 @@ footer{border-top:4px solid var(--px)}
 .sw button{width:40px;height:40px;border:3px solid var(--px);padding:0}
 .sw button[aria-pressed=true]{outline:3px solid var(--sun);outline-offset:2px}
 .lreset{margin-top:6px}
+
+/* iPhone: keep the top bar, menu and sheets clear of the status bar, notch and home bar */
+claude-header{height:calc(36px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}
+.menu{top:calc(40px + env(safe-area-inset-top,0px));right:max(16px,4vw,env(safe-area-inset-right,0px))}
+body{padding-bottom:env(safe-area-inset-bottom,0px)}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.pop{padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.sheet{padding-bottom:max(28px,calc(12px + env(safe-area-inset-bottom,0px)))}
 </style>
 </head>
 <body>
@@ -408,7 +417,7 @@ footer{border-top:4px solid var(--px)}
   <button class="back" data-scr="Home">◀ Home</button>
   <h2>Customization</h2>
   <div class="chips" role="group" aria-label="Customize" style="margin:4px 0 16px"><button id="tabChar" aria-pressed="true">Character</button><button id="tabRoom" aria-pressed="false">Room</button></div>
-  <div class="lookWrap"><div class="lookPrev" id="lookPrev" aria-label="Preview of your character"></div><div><div id="lookOpts"></div><div id="roomOpts" hidden></div></div></div>
+  <div class="lookWrap"><div class="lookPrev" id="lookPrev" aria-label="Preview of your character"></div><div class="lookCol" id="lookCol"><div id="lookOpts"></div><div id="roomOpts" hidden></div>
   <p class="note" id="lookMsg" role="status" aria-live="polite"></p>
   <div id="lookCharX">
   <button class="lreset" id="lookReset">Reset to default</button>
@@ -422,6 +431,7 @@ footer{border-top:4px solid var(--px)}
   <p class="note" style="margin:0">Earn trophies for milestones. They show on the shelf in your room; ones you haven't earned yet are dark outlines.</p>
   <ul class="gear trophies" id="trophyList"></ul>
   </div>
+  </div></div>
  </div>
 </section>
 
@@ -612,6 +622,22 @@ ankle:[102,26,100,42,99,90,98,64,100,88,101,64,103,88,98,119,97,148,112,114,126,
 kneelTall:[116,55,117,71,119,117,110,94,116,116,112,94,118,116,120,146,91,147,121,146,92,148],
 shin:[96,70,95,86,93,132,100,112,114,134,102,112,116,136,120,146,91,147,121,146,92,148]
 };
+/* hands-and-knees poses: thighs and shins about the same length, body a little lower, arms a little shorter to reach the floor */
+(()=>{const TH=34,SH=40,UP=.5,AS=.88;
+ const mv=(p,i,dx,dy)=>{p[i]+=dx;p[i+1]+=dy};
+ for(const k of ['cat','cow','allFours','needle','puppy']){const p=P[k];
+  const kx=p[18],ky=p[19],hx=p[4],hy=p[5],tl=Math.hypot(hx-kx,hy-ky);
+  const nhx=kx+(hx-kx)*TH/tl,nhy=ky+(hy-ky)*TH/tl,dx=nhx-hx,dy=nhy-hy;p[4]=nhx;p[5]=nhy;
+  for(const [a,b] of [[14,16],[18,20]]){const ux=p[b]-p[a],uy=p[b+1]-p[a+1],l=Math.hypot(ux,uy)||1;p[b]=p[a]+ux*SH/l;p[b+1]=p[a+1]+uy*SH/l}
+  const ox=p[2],oy=p[3],sx=dx,sy=dy*UP;mv(p,0,sx,sy);mv(p,2,sx,sy);const nx=p[2],ny=p[3];
+  for(const [e,h] of [[6,8],[10,12]]){
+   if(p[h+1]>=140){// hand stays planted on the floor: map the old shoulder-to-hand line onto the new one
+    const ax=p[h]-ox,ay=p[h+1]-oy,bx=p[h]-nx,by=p[h+1]-ny,d2=ax*ax+ay*ay||1,c=(ax*bx+ay*by)/d2,s2=(ax*by-ay*bx)/d2,ex=p[e]-ox,ey=p[e+1]-oy;
+    p[e]=nx+ex*c-ey*s2;p[e+1]=ny+ex*s2+ey*c}
+   else{for(const i of [e,h]){p[i]=nx+(p[i]-ox)*AS;p[i+1]=ny+(p[i+1]-oy)*AS}}}
+  for(let i=0;i<22;i++)p[i]=Math.round(p[i]*10)/10}})();
+/* lunge: the back leg's shin on the floor gets the same length boost */
+for(const k of ['lunge','lungeUp']){const p=P[k];for(const [a,b] of [[14,16],[18,20]]){if(p[a+1]<145)continue;const ux=p[b]-p[a],uy=p[b+1]-p[a+1],l=Math.hypot(ux,uy)||1;if(l<36){p[b]=p[a]+ux*36/l;p[b+1]=p[a+1]+uy*36/l}}}
 // bold motion arrow: dark outline, yellow body, solid heads. Quadratic curve from (x1,y1) via (cx,cy) to (x2,y2); both = heads at both ends
 function ARW(x1,y1,cx,cy,x2,y2,both){
  const r=n=>Math.round(n*10)/10;
@@ -623,7 +649,7 @@ function ARW(x1,y1,cx,cy,x2,y2,both){
 const HINT={
 calf:'<rect x="164" y="8" width="9" height="142" rx="3" fill="#fbf8ff"/>',
 soleus:'<rect x="164" y="8" width="9" height="142" rx="3" fill="#fbf8ff"/>',
-cat:ARW(96,60,96,70,96,80,1),
+cat:ARW(96,68,96,78,96,88,1),
 sup:ARW(126,108,140,124,130,140),
 chin:ARW(86,39,79,39,70,39),
 look:ARW(80,6,100,-10,120,6,1),
@@ -1707,7 +1733,11 @@ const closePanel=()=>$('panelBox').classList.remove('open');
 $('menuBtn').onclick=e=>{e.stopPropagation();const m=$('menu');m.hidden=!m.hidden;$('menuBtn').setAttribute('aria-expanded',String(!m.hidden));if(!m.hidden)m.querySelector('button').focus()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-panel]');if(b){openPanel(b.dataset.panel);return}if(e.target.closest('[data-pclose]')){closePanel();return}if(!e.target.closest('#menu'))$('menu').hidden=true});
 function markDue(){const d=flexDue();$('flexDueTag').hidden=!d;$('menuDot').hidden=!d;const h=$('homeDue');if(h){h.hidden=!d;const hb=h.closest('button');if(hb)hb.dataset.panel=d?'flex':'trend'}}
-function goScreen(n){if(n==='Look')renderLook();if(n==='Lib')renderLib();if(n!=='Look'&&$('lookMsg'))$('lookMsg').textContent='';['Home','Routines','Progress','Look','Build','Lib'].forEach(x=>{const e=$('scr'+x);if(e)e.hidden=x!==n});$('menu').hidden=true;try{scrollTo(0,0)}catch(e){}const f=document.querySelector('#scr'+n+' button,#scr'+n+' h2');if(f&&n!=='Home')f.focus()}
+/* the options scroll in their own box so the character preview never moves */
+function fitLook(){const c=$('lookCol');if(!c)return;if($('scrLook').hidden){c.style.maxHeight='';return}c.style.maxHeight='';
+ const top=c.getBoundingClientRect().top+scrollY,sb=parseFloat(getComputedStyle(document.body).paddingBottom)||0,h=Math.floor(innerHeight-top-12-sb);c.style.maxHeight=h>=260?h+'px':''}
+addEventListener('resize',()=>requestAnimationFrame(fitLook));
+function goScreen(n){if(n==='Look')renderLook();if(n==='Lib')renderLib();if(n!=='Look'&&$('lookMsg'))$('lookMsg').textContent='';['Home','Routines','Progress','Look','Build','Lib'].forEach(x=>{const e=$('scr'+x);if(e)e.hidden=x!==n});$('menu').hidden=true;try{scrollTo(0,0)}catch(e){}if(n==='Look'){const lc=$('lookCol');if(lc)lc.scrollTop=0;requestAnimationFrame(fitLook)}const f=document.querySelector('#scr'+n+' button,#scr'+n+' h2');if(f&&n!=='Home')f.focus()}
 /* ---------- character editor ---------- */
 const SKINS=[['#fbd5bd','Very light'],['#f2b896','Light'],['#e0a37a','Light medium'],['#c68653','Medium'],['#a0663f','Medium deep'],['#7a4a2c','Deep'],['#5a3520','Very deep']];
 const CLOTH=[['#2c2a36','Black'],['#e8e6ee','White'],['#8b8b97','Grey'],['#2b3152','Navy'],['#4a7fd0','Blue'],['#3a9a63','Green'],['#c9472e','Red'],['#e8b830','Yellow'],['#7a4fb0','Purple'],['#e07aa0','Pink']];
@@ -1783,7 +1813,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
 function renderLook(){renderGear();syncTrophies();const rm=lookTab==='room';
  $('tabChar').setAttribute('aria-pressed',!rm);$('tabRoom').setAttribute('aria-pressed',rm);
  $('lookOpts').hidden=rm;$('roomOpts').hidden=!rm;$('lookCharX').hidden=rm;$('lookRoomX').hidden=!rm;
- if(rm)renderRoom();
+ if(rm)renderRoom();requestAnimationFrame(fitLook);
  $('lookPrev').innerHTML=`<div class="pv">${pxc('stand',1)}</div><div class="pv">${pxc('sideStand',1)}</div>`;paintAll($('lookPrev'));
  $('lookOpts').innerHTML=LOOK_OPTS.map(([k,label,styles,ck,cols])=>`<div class="lk"><h3>${label}</h3>`+
   (styles?`<div class="chips">${styles.map(([v,l])=>{const g=lockedGear(k,v);return `<button data-lk="${k}" data-v="${v}" aria-pressed="${String(LOOK[k])===String(v)}"${g?` class="locked" aria-label="${l}, locked. ${gearNeed(g)} to unlock."`:''}>${l}${g?' (locked)':''}</button>`}).join('')}</div>`:'')+
